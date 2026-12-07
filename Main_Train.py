@@ -97,7 +97,7 @@ def evaluate(dl):
     return correct / total
 
 # ---------- train (FP32 first; no GradScaler on A770) ----------
-for epoch in range(10000):
+for epoch in range(3500):
     model.train(); running = 0.0
     for x, y in train_dl:
         x, y = x.to(dev), y.to(dev)
@@ -109,4 +109,9 @@ for epoch in range(10000):
     print(f"epoch {epoch}  loss {running/len(train_dl.dataset):.4f}  val acc {evaluate(val_dl):.4f}")
 
 print("test acc (next week):", evaluate(test_dl))
-torch.save({k: v.cpu() for k, v in model.state_dict().items()}, "tls_cnn.pt")
+
+torch.save({
+    "state_dict": {k: v.cpu() for k, v in model.state_dict().items()},
+    "classes": classes,
+    "mean": mean, "std": std,
+}, "tls_cnn.pt")
