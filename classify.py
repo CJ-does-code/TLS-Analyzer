@@ -148,7 +148,7 @@ def load_checkpoint(path):
 def main():
     ap = argparse.ArgumentParser(description="Classify TLS flows in a pcap/pcapng.")
     ap.add_argument("pcap", help="input capture (.pcap or .pcapng)")
-    ap.add_argument("--model", default="tls_cnn_test.pt", help="checkpoint file (default: %(default)s)")
+    ap.add_argument("--model", default="tls_cnn.pt", help="checkpoint file (default: %(default)s)")
     ap.add_argument("--out", help="write per-flow results to this file (.csv or .json)")
     ap.add_argument("--device", default="auto", help="auto | xpu | cuda | cpu (default: auto)")
     ap.add_argument("--min-conf", type=float, default=0.0,
