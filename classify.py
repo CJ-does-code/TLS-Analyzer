@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
+import glob
 
 N_PACKETS = 30
 
@@ -45,6 +46,10 @@ class TLSNet(nn.Module):
 
     def forward(self, x):
         return self.head(self.features(x))
+
+
+def get_app_from_appid(idx, classes, apps):
+    return apps[idx] if 0 <= idx < len(classes) else "unknown"
 
 
 # --------------------------------------------------------------------------- pcap -> PPI
@@ -158,6 +163,11 @@ def main():
         sys.exit("No usable flows found. The capture may be IPv6-only without TCP, mostly QUIC/UDP, "
                  "contain no TLS handshakes, or use an encapsulation Scapy can't decode. "
                  "Try --no-tls-filter, or convert with: editcap -F pcap input.pcapng output.pcap")
+    
+    #Get the classes from servicemap.csv in the dataset folder (CESNET-TLS-Year22)
+    for path in sorted(glob.glob("**/servicemap.csv", recursive=True)):
+        apps = sorted(pd.read_csv(path)["Service"].unique())
+        print(f"File: {path} (Total services: {len(apps)})")
 
     ckpt = load_checkpoint(args.model)
     classes = [str(c) for c in ckpt["classes"]]
@@ -193,6 +203,7 @@ def main():
             "packets": flows[key]["packets"],
             "bytes": flows[key]["bytes"],
             "app": best if float(c[0]) >= args.min_conf else "low-confidence",
+            "appname": get_app_from_appid(int(i[0]), classes, apps) if float(c[0]) >= args.min_conf else "low-confidence",
             "confidence": round(float(c[0]), 3),
             "runner_up": classes[int(i[1])] if k > 1 else "",
             "runner_up_conf": round(float(c[1]), 3) if k > 1 else 0.0,
@@ -205,7 +216,7 @@ def main():
 
     print("\n=== Summary by app ===")
     summary = (df.groupby("app")
-                 .agg(flows=("app", "size"), bytes=("bytes", "sum"), avg_conf=("confidence", "mean"))
+                 .agg(flows=("app", "size"), bytes=("bytes", "sum"), avg_conf=("confidence", "mean"), app_name=("appname", "first"))
                  .sort_values("flows", ascending=False))
     summary["avg_conf"] = summary["avg_conf"].round(3)
     print(summary.to_string())
