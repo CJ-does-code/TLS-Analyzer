@@ -7,14 +7,11 @@ Usage:
     python classify.py capture.pcapng --model tls_cnn_test.pt --out results.csv --min-conf 0.5
     python classify.py capture.pcapng --device cpu
 
-IMPORTANT - feature assumptions (these must match how the training data was built, or
-accuracy will silently drop; verify against the CESNET-TLS-Year22 paper / ipfixprobe docs):
-  * Only packets with non-empty TCP payload are used (empty ACKs are skipped).
+
   * Size = TCP payload length in bytes.
   * Inter-packet time = milliseconds since the previous counted packet (0 for the first).
-  * Direction = +1 for packets from the endpoint that sent the first data packet, -1 otherwise.
-  * Only the first 30 packets of each flow are used; shorter flows are zero-padded.
-Preprocessing (log1p on time/size, then per-channel standardisation) mirrors the training script.
+  * Direction = +1 for packets from the endpoint that sent the first data packet, -1 otherwise. 
+  * The model was trained on 30-packet flows, so longer flows are truncated to 30 packets. Shorter flows are zero-padded
 """
 import argparse
 import sys
@@ -68,7 +65,7 @@ def pcap_to_ppi(path, n=N_PACKETS, require_tls=True):
         reader = PcapReader(path)
     except Exception as e:
         sys.exit(f"Could not open {path}: {e}\n"
-                 "Try converting it first:  editcap -F pcap input.pcapng output.pcap")
+                 "Try converting it first if it is a pcapng:  editcap -F pcap input.pcapng output.pcap")
 
     n_total = 0
     try:
