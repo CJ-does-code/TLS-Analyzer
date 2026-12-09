@@ -22,6 +22,7 @@ import pandas as pd
 import torch
 import torch.nn as nn
 import glob
+import os
 
 N_PACKETS = 30
 
@@ -119,14 +120,17 @@ def pcap_to_ppi(path, n=N_PACKETS, require_tls=True):
 
 # --------------------------------------------------------------------------- helpers
 def pick_device(requested):
-    if requested != "auto":
-        return requested
-    if hasattr(torch, "xpu") and torch.xpu.is_available():
-        return "xpu"
-    if torch.cuda.is_available():
-        return "cuda"
+    #if requested != "auto":
+    #    return requested
+    #if hasattr(torch, "xpu") and torch.xpu.is_available():
+    #    return "xpu"
+    #if torch.cuda.is_available():
+    #    return "cuda"
     return "cpu"
 
+def resource_path(relative_path): #Screw pyinstaller, this is a hack to get the path to the model file when running as a single-file executable
+    base_path = getattr(sys, "_MEIPASS", os.path.abspath("."))
+    return os.path.join(base_path, relative_path)
 
 def to_numpy(v):
     return v.numpy() if torch.is_tensor(v) else np.asarray(v)
@@ -162,11 +166,15 @@ def main():
                  "Try --no-tls-filter, or convert with: editcap -F pcap input.pcapng output.pcap")
     
     #Get the classes from servicemap.csv in the dataset folder (CESNET-TLS-Year22)
-    for path in sorted(glob.glob("**/servicemap.csv", recursive=True)):
+    csv_spot = resource_path("servicemap.csv")
+    #for path in sorted(glob.glob("**/servicemap.csv", recursive=True)):
+    for path in sorted(glob.glob(csv_spot)):
         apps = sorted(pd.read_csv(path)["Service"].unique())
         print(f"File: {path} (Total services: {len(apps)})")
 
-    ckpt = load_checkpoint(args.model)
+    model_spot = resource_path(args.model)
+
+    ckpt = load_checkpoint(model_spot)
     classes = [str(c) for c in ckpt["classes"]]
     mean, std = to_numpy(ckpt["mean"]), to_numpy(ckpt["std"])
 

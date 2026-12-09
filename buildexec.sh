@@ -1,0 +1,1 @@
+pyinstaller --onefile classify.py --add-data "tls_cnn.pt:." --add-data "servicemap.csv:." --hidden-import torch --hidden-import torchvision --hidden-import numpy --hidden-import pandas --hidden-import scapy --hidden-import scapy.layers.inet --hidden-import scapy.layers.l2 --hidden-import scapy.utils
